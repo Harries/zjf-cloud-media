@@ -1,0 +1,14 @@
+.zjf-cloud-wrap { max-width: 980px; }
+.zjf-cloud-card { margin-top: 20px; padding: 22px 24px; background: #fff; border: 1px solid #dcdcde; border-radius: 6px; }
+.zjf-cloud-card h2 { margin-top: 0; }
+.zjf-checkbox { display: block; margin: 0 0 9px; }
+.zjf-inline-status { margin-left: 10px; }
+.zjf-inline-status.is-success { color: #008a20; }
+.zjf-inline-status.is-error { color: #b32d2e; }
+.zjf-progress { width: 100%; height: 12px; margin: 18px 0 8px; overflow: hidden; background: #dcdcde; border-radius: 8px; }
+.zjf-progress span { display: block; width: 0; height: 100%; background: #2271b1; transition: width .2s ease; }
+#zjf-migration-errors { color: #b32d2e; }
+.zjf-status { display: inline-block; padding: 2px 7px; border-radius: 10px; background: #f0f0f1; }
+.zjf-status-uploaded { color: #006b1b; background: #edfaef; }
+.zjf-status-partial, .zjf-status-failed { color: #8a2424; background: #fcf0f1; }
+
