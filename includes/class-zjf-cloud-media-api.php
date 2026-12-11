@@ -64,6 +64,19 @@ class ZJF_Cloud_Media_API {
 		return $this->request( 'DELETE', '/api/uploads/' . rawurlencode( $upload_id ) );
 	}
 
+	public function get_domain( $domain_id ) {
+		$result = $this->request( 'GET', '/api/domains' );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		foreach ( $result['items'] ?? array() as $domain ) {
+			if ( $domain_id === ( $domain['id'] ?? '' ) && 'active' === ( $domain['status'] ?? '' ) ) {
+				return $domain;
+			}
+		}
+		return new WP_Error( 'zjf_domain_not_found', '找不到已启用的自定义域名，请先在 ZJF 完成域名验证。' );
+	}
+
 	private function request( $method, $path, array $args = array() ) {
 		$settings = ZJF_Cloud_Media_Settings::get();
 		$base_url = untrailingslashit( $settings['api_url'] );

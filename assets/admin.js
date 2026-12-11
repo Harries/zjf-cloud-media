@@ -40,6 +40,64 @@
     });
   }
 
+  const replaceButton = document.querySelector("#zjf-replace-urls");
+  const domainInput = document.querySelector("#zjf-domain-id");
+  if (replaceButton && domainInput) {
+    replaceButton.addEventListener("click", async () => {
+      const domainId = domainInput.value.trim();
+      const output = document.querySelector("#zjf-replace-status");
+      if (!domainId) {
+        output.className = "zjf-inline-status zjf-block-status is-error";
+        output.textContent = "请先填写新的自定义域名 ID。";
+        domainInput.focus();
+        return;
+      }
+      if (!window.confirm("将把所有已迁移图片及文章正文中的旧图片 URL 切换到新域名。此操作会修改文章内容，确定继续吗？")) {
+        return;
+      }
+
+      let offset = 0;
+      let total = 0;
+      let processed = 0;
+      let updatedUploads = 0;
+      let updatedPosts = 0;
+      let replacedUrls = 0;
+      let targetDomain = "";
+      const errors = [];
+      replaceButton.disabled = true;
+      output.className = "zjf-inline-status zjf-block-status";
+      output.textContent = "正在验证新域名并准备替换…";
+
+      try {
+        do {
+          const data = await request("zjf_cloud_replace_urls", { domainId, offset });
+          total = data.total;
+          processed += data.processed;
+          updatedUploads += data.updatedUploads;
+          updatedPosts += data.updatedPosts;
+          replacedUrls += data.replacedUrls;
+          targetDomain = data.domain || targetDomain;
+          if (data.errors?.length) errors.push(...data.errors);
+          offset = data.nextOffset;
+          output.textContent = `正在替换：已扫描 ${processed}/${total} 个媒体附件，已更新 ${updatedUploads} 张云端图片…`;
+        } while (processed < total);
+
+        if (errors.length) {
+          output.classList.add("is-error");
+          output.textContent = `替换完成，但有 ${errors.length} 项失败。已更新 ${updatedUploads} 张云端图片、${updatedPosts} 篇文章。首个错误：${errors[0]}`;
+        } else {
+          output.classList.add("is-success");
+          output.textContent = `替换完成：已切换到 ${targetDomain}，更新 ${updatedUploads} 张云端图片、${updatedPosts} 篇文章中的 ${replacedUrls} 个图片地址。`;
+        }
+      } catch (error) {
+        output.classList.add("is-error");
+        output.textContent = `${config.i18n.failed}：${error.message}`;
+      } finally {
+        replaceButton.disabled = false;
+      }
+    });
+  }
+
   const startButton = document.querySelector("#zjf-start-migration");
   const pauseButton = document.querySelector("#zjf-pause-migration");
   let running = false;

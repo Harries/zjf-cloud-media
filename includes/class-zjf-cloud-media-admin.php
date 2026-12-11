@@ -20,6 +20,7 @@ class ZJF_Cloud_Media_Admin {
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
 		add_action( 'wp_ajax_zjf_cloud_test', array( $this, 'ajax_test' ) );
 		add_action( 'wp_ajax_zjf_cloud_migrate_batch', array( $this, 'ajax_migrate_batch' ) );
+		add_action( 'wp_ajax_zjf_cloud_replace_urls', array( $this, 'ajax_replace_urls' ) );
 		add_action( 'wp_ajax_zjf_cloud_upload_one', array( $this, 'ajax_upload_one' ) );
 		add_filter( 'manage_media_columns', array( $this, 'media_columns' ) );
 		add_action( 'manage_media_custom_column', array( $this, 'media_column' ), 10, 2 );
@@ -84,7 +85,14 @@ class ZJF_Cloud_Media_Admin {
 						</tr>
 						<tr>
 							<th scope="row"><label for="zjf-domain-id">自定义域名 ID</label></th>
-							<td><input id="zjf-domain-id" class="regular-text" type="text" name="zjf_cloud_media_settings[domain_id]" value="<?php echo esc_attr( $options['domain_id'] ); ?>" placeholder="可选"></td>
+							<td>
+								<div class="zjf-domain-control">
+									<input id="zjf-domain-id" class="regular-text" type="text" name="zjf_cloud_media_settings[domain_id]" value="<?php echo esc_attr( $options['domain_id'] ); ?>" placeholder="可选">
+									<button type="button" class="button" id="zjf-replace-urls">批量替换图片 URL</button>
+								</div>
+								<p class="description">将已迁移图片切换到这个域名，并同步替换文章正文中的旧图片 URL。执行前请确认域名已验证并启用。</p>
+								<span id="zjf-replace-status" class="zjf-inline-status zjf-block-status" aria-live="polite"></span>
+							</td>
 						</tr>
 						<tr>
 							<th scope="row">自动处理</th>
@@ -186,6 +194,86 @@ class ZJF_Cloud_Media_Admin {
 		);
 	}
 
+	public function ajax_replace_urls() {
+		$this->authorize_ajax();
+		$domain_id = isset( $_POST['domainId'] ) ? sanitize_text_field( wp_unslash( $_POST['domainId'] ) ) : '';
+		$offset    = isset( $_POST['offset'] ) ? max( 0, absint( $_POST['offset'] ) ) : 0;
+		if ( ! $domain_id ) {
+			wp_send_json_error( array( 'message' => '请先填写新的自定义域名 ID。' ), 400 );
+		}
+
+		$domain = $this->api->get_domain( $domain_id );
+		if ( is_wp_error( $domain ) ) {
+			wp_send_json_error( array( 'message' => $domain->get_error_message() ), 400 );
+		}
+
+		if ( 0 === $offset ) {
+			$options              = ZJF_Cloud_Media_Settings::get();
+			$options['domain_id'] = $domain_id;
+			update_option( 'zjf_cloud_media_settings', $options );
+		}
+
+		$query = new WP_Query(
+			array(
+				'post_type'              => 'attachment',
+				'post_status'            => 'inherit',
+				'post_mime_type'         => 'image',
+				'posts_per_page'         => 3,
+				'offset'                 => $offset,
+				'fields'                 => 'ids',
+				'orderby'                => 'ID',
+				'order'                  => 'ASC',
+				'no_found_rows'          => false,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'meta_query'             => array(
+					array( 'key' => '_zjf_cloud_media', 'compare' => 'EXISTS' ),
+				),
+			)
+		);
+
+		$errors       = array();
+		$replacements = array();
+		$updated      = 0;
+		foreach ( $query->posts as $attachment_id ) {
+			$record = get_post_meta( $attachment_id, '_zjf_cloud_media', true );
+			if ( ! is_array( $record ) || empty( $record['items'] ) ) {
+				continue;
+			}
+			foreach ( $record['items'] as $variant => &$item ) {
+				if ( empty( $item['url'] ) ) {
+					continue;
+				}
+				$old_url = $item['url'];
+				$new_url = $this->replace_url_domain( $old_url, $domain['domain'] ?? '' );
+				if ( $new_url && $old_url !== $new_url ) {
+					$replacements[ $old_url ] = $new_url;
+					$item['url']              = $new_url;
+					++$updated;
+				}
+			}
+			unset( $item );
+			$record['domain_id'] = $domain_id;
+			update_post_meta( $attachment_id, '_zjf_cloud_media', $record );
+		}
+
+		$updated_posts = $this->replace_post_urls( $replacements );
+		$processed     = count( $query->posts );
+		$next_offset   = $offset + $processed;
+		wp_send_json_success(
+			array(
+				'processed'      => $processed,
+				'nextOffset'     => $next_offset,
+				'total'          => (int) $query->found_posts,
+				'updatedUploads' => $updated,
+				'updatedPosts'   => $updated_posts,
+				'replacedUrls'   => count( $replacements ),
+				'domain'         => $domain['domain'] ?? '',
+				'errors'         => $errors,
+			)
+		);
+	}
+
 	public function ajax_upload_one() {
 		$this->authorize_ajax();
 		$attachment_id = isset( $_POST['attachmentId'] ) ? absint( $_POST['attachmentId'] ) : 0;
@@ -234,6 +322,64 @@ class ZJF_Cloud_Media_Admin {
 			checked( ! empty( $options[ $key ] ), true, false ),
 			esc_html( $label )
 		);
+	}
+
+	private function replace_post_urls( array $replacements ) {
+		if ( empty( $replacements ) ) {
+			return 0;
+		}
+		global $wpdb;
+		$conditions = array();
+		$args       = array();
+		foreach ( array_keys( $replacements ) as $old_url ) {
+			$like         = '%' . $wpdb->esc_like( $old_url ) . '%';
+			$conditions[] = '(post_content LIKE %s OR post_excerpt LIKE %s)';
+			$args[]       = $like;
+			$args[]       = $like;
+		}
+		$sql = "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('revision', 'attachment', 'nav_menu_item') AND (" . implode( ' OR ', $conditions ) . ')';
+		$ids = $wpdb->get_col( $wpdb->prepare( $sql, ...$args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$updated = 0;
+		foreach ( $ids as $post_id ) {
+			$post = get_post( $post_id );
+			if ( ! $post ) {
+				continue;
+			}
+			$content = str_replace( array_keys( $replacements ), array_values( $replacements ), $post->post_content );
+			$excerpt = str_replace( array_keys( $replacements ), array_values( $replacements ), $post->post_excerpt );
+			if ( $content === $post->post_content && $excerpt === $post->post_excerpt ) {
+				continue;
+			}
+			$result = wp_update_post(
+				wp_slash(
+					array(
+						'ID'           => (int) $post_id,
+						'post_content' => $content,
+						'post_excerpt' => $excerpt,
+					)
+				),
+				true
+			);
+			if ( ! is_wp_error( $result ) ) {
+				++$updated;
+			}
+		}
+		return $updated;
+	}
+
+	private function replace_url_domain( $url, $domain ) {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! $domain || empty( $parts['path'] ) ) {
+			return '';
+		}
+		$new_url = 'https://' . $domain . $parts['path'];
+		if ( isset( $parts['query'] ) && '' !== $parts['query'] ) {
+			$new_url .= '?' . $parts['query'];
+		}
+		if ( isset( $parts['fragment'] ) && '' !== $parts['fragment'] ) {
+			$new_url .= '#' . $parts['fragment'];
+		}
+		return esc_url_raw( $new_url );
 	}
 
 	private function authorize_ajax() {
