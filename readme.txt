@@ -2,46 +2,73 @@
 Contributors: zjf
 Tags: image, media, cloud, cdn, zjf
 Requires at least: 6.0
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 
-将 WordPress 媒体库图片自动或批量上传到 ZJF，并在前台使用云端图片地址。
+Automatically upload and migrate WordPress media images to ZJF and serve them from cloud URLs.
 
-== 功能 ==
+== Description ==
 
-* 新上传图片自动同步到 ZJF。
-* 上传原图及 WordPress 生成的所有图片尺寸。
-* 历史媒体库分批迁移、失败重试。
-* 自动改写附件 URL、图片尺寸 URL 和 srcset。
-* 可选 ZJF 压缩、WebP、水印、自定义域名和相册。
-* 一键将已迁移图片及文章正文中的旧图片 URL 批量替换为新的自定义域名。
-* 可选上传完成后删除本地文件。
-* 可选删除附件时同步删除 ZJF 文件。
+ZJF Cloud Media connects a WordPress site to the ZJF hosted image service. Site administrators can automatically upload new media images, migrate existing images in batches, and serve attachment URLs and responsive image sources from ZJF.
 
-== 安装 ==
+Features include:
 
-1. 将 zjf-cloud-media 目录上传到 /wp-content/plugins/。
-2. 在 WordPress 插件页面启用 ZJF Cloud Media。
-3. 前往“设置 > ZJF 云端图片”。
-4. 填写从 https://zjf.ai 获取的 API Token 并保存。
-5. 点击“测试已保存的连接”。
+* Automatic upload of newly added media images.
+* Upload of the original image and WordPress-generated image sizes.
+* Batch migration of existing media with progress reporting and retry support.
+* Automatic replacement of attachment URLs, image size URLs, and `srcset` sources.
+* Optional ZJF compression, WebP output, watermarking, albums, and custom domains.
+* Batch switching of migrated image URLs and post content to a verified custom domain.
+* Optional removal of local files after every image size uploads successfully.
+* Optional deletion of corresponding ZJF files when an attachment is permanently deleted.
 
-建议 Token 包含 upload、read、delete 权限。当前 ZJF 单文件限制为 5MB，支持 JPEG、PNG、GIF 和 WebP。
+== External service ==
 
-== 注意事项 ==
+This plugin depends on the ZJF hosted image service to store and deliver images. It sends media files selected or uploaded by the site administrator, their filenames and image metadata, and the administrator-provided API token to `https://zjf.ai`. No data is sent until an administrator configures a ZJF API token and enables or starts an upload.
 
-ZJF 当前 API 会将原图和 WordPress 各尺寸分别记录为图片。建议先关闭“删除本地文件”，验证站点图片显示正常后再开启。
+The service is operated by ZJF and is subject to its published policies:
+
+* Service website and documentation: https://zjf.ai/docs
+* Terms of service: https://zjf.ai/terms
+* Privacy policy: https://zjf.ai/privacy
+
+== Installation ==
+
+1. Upload the `zjf-cloud-media` directory to `/wp-content/plugins/`, or install the ZIP through the WordPress Plugins screen.
+2. Activate ZJF Cloud Media.
+3. Go to **Settings > ZJF Cloud Media**.
+4. Enter an API token created at https://zjf.ai and save the settings.
+5. Select **Test saved connection**.
+
+The token should include `upload`, `read`, and `delete` scopes for all plugin features. ZJF currently accepts JPEG, PNG, GIF, and WebP files up to 5 MB each.
+
+== Frequently Asked Questions ==
+
+= Does this plugin require a ZJF account? =
+
+Yes. An administrator must provide a valid ZJF API token before images can be uploaded.
+
+= Can I keep local copies of images? =
+
+Yes. Local files are kept by default. Enable local deletion only after confirming that the cloud URLs work correctly on your site.
+
+= Why does one attachment create multiple ZJF images? =
+
+WordPress generates several image sizes for responsive delivery. When image-size uploads are enabled, the plugin uploads each generated file so WordPress can continue serving an appropriate size through `srcset`.
 
 == Changelog ==
 
+= 1.1.2 =
+* Updated WordPress.org metadata, English documentation, and release archive exclusions.
+
 = 1.1.1 =
-* 修正 WordPress.org 插件与作者主页元数据冲突。
+* Corrected conflicting plugin and author URI metadata.
 
 = 1.1.0 =
-* 新增自定义域名图片 URL 批量替换功能。
+* Added batch replacement of migrated image URLs with a verified custom domain.
 
 = 1.0.0 =
-* 初始版本。
+* Initial release.
 
