@@ -4,7 +4,7 @@ Tags: image, media, cloud, cdn, zjf
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 
 将 WordPress 媒体库图片自动或批量上传到 ZJF，并在前台使用云端图片地址。
@@ -35,6 +35,9 @@ License: GPLv2 or later
 ZJF 当前 API 会将原图和 WordPress 各尺寸分别记录为图片。建议先关闭“删除本地文件”，验证站点图片显示正常后再开启。
 
 == Changelog ==
+
+= 1.1.1 =
+* 修正 WordPress.org 插件与作者主页元数据冲突。
 
 = 1.1.0 =
 * 新增自定义域名图片 URL 批量替换功能。

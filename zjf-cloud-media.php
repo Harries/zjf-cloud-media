@@ -1,9 +1,9 @@
 <?php
 /**
  * Plugin Name: ZJF Cloud Media
- * Plugin URI: https://zjf.ai
+ * Plugin URI: https://github.com/Harries/zjf-cloud-media
  * Description: 将 WordPress 图片自动或批量迁移到 ZJF，并使用云端地址提供媒体文件。
- * Version: 1.1.0
+ * Version: 1.1.1
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: ZJF
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ZJF_CLOUD_MEDIA_VERSION', '1.1.0' );
+define( 'ZJF_CLOUD_MEDIA_VERSION', '1.1.1' );
 define( 'ZJF_CLOUD_MEDIA_FILE', __FILE__ );
 define( 'ZJF_CLOUD_MEDIA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ZJF_CLOUD_MEDIA_URL', plugin_dir_url( __FILE__ ) );
