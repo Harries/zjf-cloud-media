@@ -1,5 +1,5 @@
 === ZJF Cloud Media ===
-Contributors: zjf
+Contributors: jxausea
 Tags: image, media, cloud, cdn, zjf
 Requires at least: 6.0
 Tested up to: 7.2
